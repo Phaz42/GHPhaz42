@@ -1,0 +1,15 @@
+# Ignore Visual Studio temporary files
+.vs/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+
+# Ignore Dependency DLLs
+Includes/
+
+# Ignore local deployment settings
+LocalDeploy.props
+
+# Ignore compiled mod files if they appear in root
+*.dll

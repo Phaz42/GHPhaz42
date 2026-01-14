@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AutoSortBackpack/AutoSortBackpack.csproj" Id="e1b4b292-8fff-4b40-9ffb-098b77120ee8" />
+  <Project Path="BetterTorches/BetterTorches.csproj" Id="d0b362b5-c882-4466-8998-93b1d45c9016" />
+  <Project Path="InstantPickup/InstantPickup.csproj" Id="0a7bbccc-6256-4142-93a7-160d556f5066" />
+  <Project Path="SkipIntro/SkipIntro.csproj" Id="6c1d0a22-75a7-4f1c-b056-0367e304a621" />
+</Solution>
