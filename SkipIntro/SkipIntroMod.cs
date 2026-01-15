@@ -20,7 +20,7 @@ public class SkipIntroMod : BaseUnityPlugin
 {
 	public const String ModGuid = "GHPhaz42.SkipIntro";
 	public const String ModName = "Skip Intro";
-	public const String ModVersion = "1.0.0";
+	public const String ModVersion = "1.0.1";
 
 	private readonly Harmony _harmony = new(ModGuid);
 
@@ -37,13 +37,15 @@ public class SkipIntroMod : BaseUnityPlugin
 	private void Awake()
 	{
 		StaticLogger = Logger;
+
+		String configPath = Path.Combine(Paths.ConfigPath, "SkipIntro.cfg");
+		_customConfig = new ConfigFile(configPath, true);
+
+		DebugMode = _customConfig.Bind("Debug", "EnableDebugLog", false, "Enables detailed logging.");
 		DebugLog($"Initializing... (Version {ModVersion})");
 
 		try
 		{
-			String configPath = Path.Combine(Paths.ConfigPath, "SkipIntro.cfg");
-			_customConfig = new ConfigFile(configPath, true);
-
 			ModEnabled = _customConfig.Bind("General", "ModEnabled", true, "Enables or disables the mod.");
 
 			SkipLogos = _customConfig.Bind("General", "SkipLogos", true,
@@ -51,8 +53,6 @@ public class SkipIntroMod : BaseUnityPlugin
 
 			AutoContinue = _customConfig.Bind("General", "AutoContinue", false,
 				"If true, automatically loads the last save (Continue) when the game starts.\nOnly applies to the first launch.");
-
-			DebugMode = _customConfig.Bind("Debug", "EnableDebugLog", false, "Enables detailed logging.");
 
 			_harmony.PatchAll();
 			DebugLog("Patching complete.");
@@ -65,7 +65,7 @@ public class SkipIntroMod : BaseUnityPlugin
 
 	public static void DebugLog(String message)
 	{
-		if (DebugMode.Value && StaticLogger != null)
+		if (StaticLogger != null && DebugMode != null && DebugMode.Value)
 			StaticLogger.LogInfo(message);
 	}
 }
@@ -81,7 +81,7 @@ public static class MainMenuPatches
 	[HarmonyPrefix]
 	static void AwakePrefix(MainMenu __instance)
 	{
-		if (!SkipIntroMod.ModEnabled.Value)
+		if (SkipIntroMod.ModEnabled == null || !SkipIntroMod.ModEnabled.Value)
 			return;
 
 		if (SkipIntroMod.SkipLogos.Value)
@@ -100,7 +100,7 @@ public static class MainMenuPatches
 	[HarmonyPostfix]
 	static void StartPostfix(MainMenu __instance)
 	{
-		if (!SkipIntroMod.ModEnabled.Value)
+		if (SkipIntroMod.ModEnabled == null || !SkipIntroMod.ModEnabled.Value)
 			return;
 
 		if (SkipIntroMod.AutoContinue.Value && !SkipIntroMod.HasAutoContinued)
@@ -132,7 +132,7 @@ public static class MainMenuPatches
 	[HarmonyPostfix]
 	static void UpdatePostfix(MainMenu __instance)
 	{
-		if (!SkipIntroMod.ModEnabled.Value)
+		if (SkipIntroMod.ModEnabled == null || !SkipIntroMod.ModEnabled.Value)
 			return;
 		if (!SkipIntroMod.AutoContinue.Value)
 			return;
