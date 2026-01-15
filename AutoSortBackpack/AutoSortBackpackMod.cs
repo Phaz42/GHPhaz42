@@ -21,7 +21,7 @@ public class AutoSortBackpackMod : BaseUnityPlugin
 {
 	public const String ModGuid = "GHPhaz42.AutoSortBackpack";
 	public const String ModName = "Auto Sort Backpack";
-	public const String ModVersion = "1.0.0";
+	public const String ModVersion = "1.1.0";
 
 	private readonly Harmony _harmony = new(ModGuid);
 
@@ -56,8 +56,7 @@ public class AutoSortBackpackMod : BaseUnityPlugin
 		String configPath = Path.Combine(Paths.ConfigPath, "AutoSortBackpack.cfg");
 		_customConfig = new ConfigFile(configPath, true);
 
-		DebugMode = _customConfig.Bind("Debug", "EnableDebugLog", true, "Enables detailed logging.");
-
+		DebugMode = _customConfig.Bind("Debug", "EnableDebugLog", false, "Enables detailed logging.");
 		DebugLog($"Initializing... (Version {ModVersion})");
 
 		try
@@ -164,17 +163,12 @@ public class AutoSortBackpackMod : BaseUnityPlugin
 		if (backpack == null)
 			return;
 
-		try
-		{
-			DebugLog(">>> TriggerBackpackSort: Start");
-			IsSorting = true;
-			backpack.SortItemsBySize();
-		}
-		finally
-		{
-			IsSorting = false;
-			DebugLog("<<< TriggerBackpackSort: End");
-		}
+		// We rely on the SortSafetyPatches (below) to toggle IsSorting.
+		// This ensures that whether we call it, or the Game calls it (Manual Sort),
+		// the flag is always correct and prevents recursion.
+		DebugLog(">>> TriggerBackpackSort: Start");
+		backpack.SortItemsBySize();
+		DebugLog("<<< TriggerBackpackSort: End");
 	}
 
 	public static void DebugLog(String message)
@@ -182,11 +176,36 @@ public class AutoSortBackpackMod : BaseUnityPlugin
 		if (LoadingStage >= 1 && !LoadingComplete)
 			return;
 
-		if (DebugMode.Value && StaticLogger != null)
+		// FILTER: Suppress logging while a sort is active to avoid spamming 
+		if (IsSorting)
+			return;
+
+		if (StaticLogger != null && DebugMode != null && DebugMode.Value)
 		{
 			String timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
 			StaticLogger.LogInfo($"[{timestamp}] {message}");
 		}
+	}
+}
+
+// === SORTING SAFETY ===
+// These patches ensure we know when a sort is happening, regardless of who triggered it (Mod or Player).
+// This breaks the recursion loop: Manual Sort -> UI Refresh -> Mod Sort -> Manual Sort...
+[HarmonyPatch(typeof(InventoryBackpack))]
+public static class SortSafetyPatches
+{
+	[HarmonyPatch("SortItemsBySize")]
+	[HarmonyPrefix]
+	public static void SortPrefix()
+	{
+		AutoSortBackpackMod.IsSorting = true;
+	}
+
+	[HarmonyPatch("SortItemsBySize")]
+	[HarmonyPostfix]
+	public static void SortPostfix()
+	{
+		AutoSortBackpackMod.IsSorting = false;
 	}
 }
 
@@ -215,6 +234,8 @@ public static class BackpackUILogger
 	[HarmonyPostfix]
 	public static void SetupPocketPostfix(BackpackPocket pocket)
 	{
+		// If a sort is already running (e.g. Manual 'Y' press), IsSorting will be true.
+		// TriggerBackpackSort will see that and exit immediately, preventing the bug.
 		AutoSortBackpackMod.DebugLog($"=== [Backpack UI] Switched Tab to: {pocket}");
 		AutoSortBackpackMod.TriggerBackpackSort(false);
 	}
